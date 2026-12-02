@@ -53,6 +53,21 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  // Permite arrancar varios servidores de desarrollo a la vez sin que compartan caché.
+  cacheDir: process.env.VITE_CACHE_DIR ?? 'node_modules/.vite',
+  optimizeDeps: {
+    include: [
+      '@dnd-kit/core',
+      '@dnd-kit/sortable',
+      '@dnd-kit/utilities',
+      'date-fns',
+      'date-fns/locale',
+      'idb',
+      'lucide-react',
+      'react-router-dom',
+      'zustand',
+    ],
+  },
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 900,

@@ -6,7 +6,6 @@
  * Las fechas se calculan respecto al día en que se cargan.
  */
 import { addDaysISO, isoWeekday, todayISO, weekStartISO } from '@/lib/dates';
-import { generatePlan } from '@/lib/planner';
 import type {
   Course,
   GradeCategory,
@@ -19,8 +18,8 @@ import type {
   Topic,
   TopicStatus,
 } from '@/types';
-import { replaceAutoSessions } from './actions';
 import { defaultGrading, newEvent, newExam, newGrade, newLog, newSession, newSubject, newTask } from './defaults';
+import { applyPlan } from './plan';
 import { commit, getData, type Op } from './store';
 
 export const SAMPLE_PREFIX = 'sample-';
@@ -565,8 +564,7 @@ export function loadSampleData(): boolean {
 
   // Plan de estudio automático para los exámenes de ejemplo.
   try {
-    const plan = generatePlan({ data: getData(), today });
-    replaceAutoSessions(plan.sessions);
+    applyPlan();
   } catch (err) {
     console.error('[sample] No se pudo generar el plan de ejemplo', err);
   }
