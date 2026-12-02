@@ -6,6 +6,7 @@
 import { fileDel } from '@/db/db';
 import { addDaysISO, diffDays, minToTime, timeToMin, todayISO } from '@/lib/dates';
 import { uid } from '@/lib/format';
+import { isReplaceable } from '@/lib/planner';
 import { nextOccurrence } from '@/lib/recurrence';
 import type { CalEntry } from '@/lib/calendar';
 import type {
@@ -475,24 +476,47 @@ export function setSessionStatus(id: ID, status: StudySession['status'], doneMin
   commit(ops);
 }
 
+function sameSession(a: StudySession, b: StudySession): boolean {
+  return (
+    a.date === b.date &&
+    a.startTime === b.startTime &&
+    a.durationMin === b.durationMin &&
+    a.title === b.title &&
+    a.kind === b.kind &&
+    a.subjectId === b.subjectId &&
+    a.examId === b.examId &&
+    a.topicId === b.topicId &&
+    a.taskId === b.taskId &&
+    a.status === b.status
+  );
+}
+
 /**
- * Sustituye el plan automático: borra las sesiones automáticas sin completar
- * (las hechas, las parciales y las fijadas por el usuario se conservan) e
- * inserta las nuevas.
+ * Sustituye el plan automático por uno nuevo.
+ *  - Las sesiones hechas y las fijadas por el usuario no se tocan.
+ *  - Las automáticas de días pasados que no se hicieron, y las que se quedaron
+ *    a medias, se conservan como «no completadas» (con los minutos que sí se
+ *    hicieron): así no se pierde el progreso ni el historial de lo planificado.
+ *  - El resto de sesiones automáticas pendientes se sustituye por las nuevas.
  */
 export function replaceAutoSessions(next: StudySession[]): void {
   const data = getData();
+  const today = todayISO();
   const ops: Op[] = [];
+  const incoming = new Map(next.map((s) => [s.id, s]));
+  const unchanged = new Set<ID>();
   for (const s of data.sessions) {
     if (!s.auto || s.locked || s.status === 'done') continue;
-    if (s.doneMin > 0) {
-      // Progreso parcial: queda como sesión hecha con los minutos reales.
-      ops.push({ c: 'sessions', put: { ...s, status: 'done', durationMin: s.doneMin } });
-    } else {
-      ops.push({ c: 'sessions', del: s.id });
+    if (isReplaceable(s, today)) {
+      const same = incoming.get(s.id);
+      if (!same) ops.push({ c: 'sessions', del: s.id });
+      else if (sameSession(s, same)) unchanged.add(s.id);
+    } else if (s.status !== 'skipped') {
+      ops.push({ c: 'sessions', put: { ...s, status: 'skipped' } });
     }
   }
-  for (const s of next) ops.push({ c: 'sessions', put: s });
+  // Solo se escriben las sesiones nuevas o que han cambiado (menos tráfico al sincronizar).
+  for (const s of next) if (!unchanged.has(s.id)) ops.push({ c: 'sessions', put: s });
   commit(ops);
 }
 

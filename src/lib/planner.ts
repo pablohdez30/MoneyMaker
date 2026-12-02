@@ -20,7 +20,6 @@
  */
 import { busyIntervals } from './calendar';
 import { addDaysISO, dateRange, diffDays, fmtDuration, isoWeekday, minToTime, timeToMin } from './dates';
-import { uid } from './format';
 import { newSession } from '@/state/defaults';
 import type {
   AppData,
@@ -635,6 +634,21 @@ export function generatePlan(input: PlanInput): PlanResult {
   // 4) Dentro de cada día: lo más difícil primero (si está activado) y sin romper el orden de cada examen.
   const sessions: StudySession[] = [];
   const now = Date.now();
+  // Identificadores deterministas: el mismo plan generado en dos dispositivos
+  // produce las mismas sesiones, así que al sincronizar no se duplican.
+  const reserved = new Set(data.sessions.filter((s) => !isReplaceable(s, today)).map((s) => s.id));
+  const counters = new Map<string, number>();
+  const nextId = (p: Placement): ID => {
+    const base = `auto-${p.goal.id}-${p.item.kind}-${p.item.topicId ?? 'x'}`;
+    let n = counters.get(base) ?? 0;
+    let id: ID;
+    do {
+      n += 1;
+      id = `${base}-${n}`;
+    } while (reserved.has(id));
+    counters.set(base, n);
+    return id;
+  };
   for (const date of dayList) {
     const day = days.get(date)!;
     if (day.placements.length === 0) continue;
@@ -667,7 +681,7 @@ export function generatePlan(input: PlanInput): PlanResult {
       .forEach((p, i) => {
         sessions.push(
           newSession({
-            id: uid(),
+            id: nextId(p),
             createdAt: now + i,
             title: p.item.title,
             date,
@@ -708,9 +722,17 @@ export function generatePlan(input: PlanInput): PlanResult {
   return { sessions, reports, days: dayLoads, warnings, totalMin: sessions.reduce((t, s) => t + s.durationMin, 0) };
 }
 
-/** Sesiones planificadas de días anteriores que no se llegaron a hacer. */
+/**
+ * Sesión automática pendiente que un plan nuevo puede sustituir. El resto
+ * (hechas, a medias, fijadas a mano o de días pasados) se conserva siempre.
+ */
+export function isReplaceable(s: StudySession, today: ISODate): boolean {
+  return s.auto && !s.locked && s.status !== 'done' && s.doneMin === 0 && s.date >= today;
+}
+
+/** Sesiones de días anteriores que siguen «planificadas»: ni se hicieron ni se marcaron como no hechas. */
 export function missedSessions(sessions: StudySession[], today: ISODate): StudySession[] {
-  return sessions.filter((s) => s.date < today && s.status !== 'done');
+  return sessions.filter((s) => s.date < today && s.status === 'planned');
 }
 
 /** Minutos planificados y hechos en un rango de fechas. */

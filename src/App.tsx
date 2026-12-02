@@ -6,6 +6,7 @@ import { UpdatePrompt } from '@/components/layout/UpdatePrompt';
 import { Banner, Button, ConfirmHost, Spinner, ToastHost } from '@/components/ui';
 import { EditorHost } from '@/features/editors/EditorHost';
 import { loadInbox, startReminderLoop } from '@/state/inbox';
+import { startAutoPlan } from '@/state/plan';
 import { initStore, useData } from '@/state/store';
 import { setTimerPhase, tickTimer, useTimer } from '@/state/timer';
 import { initSync } from '@/sync/engine';
@@ -80,6 +81,7 @@ export default function App() {
 
   useEffect(() => {
     let stopReminders: (() => void) | undefined;
+    let stopAutoPlan: (() => void) | undefined;
     let cancelled = false;
     void (async () => {
       await initStore();
@@ -89,6 +91,7 @@ export default function App() {
       await loadInbox();
       if (cancelled) return;
       stopReminders = startReminderLoop();
+      stopAutoPlan = startAutoPlan();
       void initSync().catch((err) => console.error('[sync] No se pudo iniciar', err));
     })();
     const ticker = setInterval(tickTimer, 1000);
@@ -103,6 +106,7 @@ export default function App() {
     return () => {
       cancelled = true;
       stopReminders?.();
+      stopAutoPlan?.();
       clearInterval(ticker);
       document.removeEventListener('visibilitychange', onVisible);
       navigator.serviceWorker?.removeEventListener('message', onMessage);
