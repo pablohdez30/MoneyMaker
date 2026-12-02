@@ -30,6 +30,12 @@ interface SyncMeta {
   cursor: string | null;
   lastSyncAt: number | null;
   userId: string | null;
+  /**
+   * Primera sincronización de este dispositivo con la cuenta: si la cuenta ya
+   * tiene ajustes guardados, se adoptan (un dispositivo recién configurado no
+   * debe pisar la disponibilidad, los avisos, etc. que ya tenías).
+   */
+  adoptSettings?: boolean;
 }
 
 export type SyncStatus = 'off' | 'idle' | 'syncing' | 'offline' | 'error';
@@ -107,11 +113,21 @@ export interface SyncResult {
 }
 
 /** Una pasada completa de sincronización contra `remote`. */
-export async function syncOnce(remote: Remote, cursor: string | null): Promise<SyncResult> {
+export async function syncOnce(
+  remote: Remote,
+  cursor: string | null,
+  opts: { adoptSettings?: boolean } = {},
+): Promise<SyncResult> {
   await flushWrites();
   const since = cursor ? new Date(new Date(cursor).getTime() - CURSOR_OVERLAP_MS).toISOString() : null;
   const pulled = await remote.pull(since);
-  const applied = applyIncoming(remoteToIncoming(pulled));
+  const incoming = remoteToIncoming(pulled);
+  let applied = 0;
+  if (opts.adoptSettings) {
+    const settings = incoming.find((r) => r.collection === 'settings' && r.id === 'main' && !r.deleted);
+    if (settings) applied += applyIncoming([settings], { force: true });
+  }
+  applied += applyIncoming(incoming);
   await flushWrites();
 
   const dirty = await getDirtyRows();
@@ -128,7 +144,8 @@ export async function syncOnce(remote: Remote, cursor: string | null): Promise<S
   }
 
   let next = cursor;
-  for (const r of pulled) if (!next || r.updated_at > next) next = r.updated_at;
+  // Se comparan como fechas: el servidor no siempre devuelve el mismo nº de decimales.
+  for (const r of pulled) if (!next || Date.parse(r.updated_at) > Date.parse(next)) next = r.updated_at;
   return { pulled: pulled.length, applied, pushed: dirty.length, cursor: next };
 }
 
@@ -200,8 +217,8 @@ export async function syncNow(): Promise<void> {
   useSync.setState({ status: 'syncing', error: null });
   running = (async () => {
     try {
-      const result = await syncOnce(active, meta.cursor);
-      meta = { ...meta, cursor: result.cursor, lastSyncAt: Date.now() };
+      const result = await syncOnce(active, meta.cursor, { adoptSettings: !!meta.adoptSettings });
+      meta = { ...meta, cursor: result.cursor, lastSyncAt: Date.now(), adoptSettings: false };
       await metaSet(KEY_META, meta);
       useSync.setState({ status: 'idle', error: null, lastSyncAt: meta.lastSyncAt });
     } catch (err) {
@@ -254,7 +271,7 @@ async function afterLogin(session: SupabaseSession): Promise<void> {
   if (meta.userId !== session.userId) {
     await flushWrites();
     await markAllDirty();
-    meta = { cursor: null, lastSyncAt: null, userId: session.userId };
+    meta = { cursor: null, lastSyncAt: null, userId: session.userId, adoptSettings: true };
     await metaSet(KEY_META, meta);
   }
   useSync.setState({ email: session.email, status: 'idle', error: null });
