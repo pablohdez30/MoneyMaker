@@ -119,7 +119,10 @@ export class SupabaseClient implements Remote {
   private async request(path: string, init: RequestInit, token?: string): Promise<Response> {
     const headers = new Headers(init.headers);
     headers.set('apikey', this.config.anonKey.trim());
-    headers.set('Authorization', `Bearer ${token ?? this.config.anonKey.trim()}`);
+    // La clave pública va solo en `apikey`. `Authorization` se reserva para el
+    // token de la persona que ha iniciado sesión: las claves nuevas
+    // («publishable», sb_publishable_…) no son un JWT y no deben enviarse ahí.
+    if (token) headers.set('Authorization', `Bearer ${token}`);
     if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
     try {
       return await this.fetchImpl(`${this.base}${path}`, { ...init, headers });
@@ -212,7 +215,7 @@ export class SupabaseClient implements Remote {
     if (res.status === 401) res = await this.request(path, init, (await this.refresh()).accessToken);
     if (!res.ok) {
       const msg = await readError(res);
-      if (res.status === 404 || /relation .* does not exist|could not find the (table|function)|schema cache/i.test(msg)) {
+      if (res.status === 404 || /relation .* does not exist|could not find the (table|function)|schema cache|permission denied/i.test(msg)) {
         throw new SyncError(
           'Falta preparar la base de datos: ejecuta el archivo supabase/schema.sql en el editor SQL de tu proyecto.',
           'setup',

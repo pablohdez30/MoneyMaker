@@ -1,0 +1,42 @@
+/*
+ * Colores de los gráficos que no dependen de una asignatura.
+ * - Las series por asignatura usan el color de cada asignatura.
+ * - Una sola serie usa el color de acento del tema (--accent).
+ * - La serie de contexto («planificado») usa un gris de menor énfasis.
+ * - Las evaluaciones son una secuencia ordenada: una rampa de un solo tono,
+ *   de menos a más intenso (validada para fondo claro y oscuro).
+ */
+.viz {
+  --viz-mute: #c2c2bb;
+  --viz-ord-1: #84b9f3;
+  --viz-ord-2: #338ced;
+  --viz-ord-3: #1b64be;
+  --viz-ord-4: #0e3d7e;
+  --viz-ord-5: #0a2c5c;
+}
+
+[data-theme='dark'] .viz {
+  --viz-mute: #5c5c57;
+  --viz-ord-1: #1757ac;
+  --viz-ord-2: #257de0;
+  --viz-ord-3: #6aabf1;
+  --viz-ord-4: #b6d5f8;
+  --viz-ord-5: #e2effe;
+}
+
+.viz text {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Realce al pasar el puntero o enfocar una marca. */
+.viz .viz-mark {
+  transition: opacity 0.15s ease;
+}
+.viz .viz-dim {
+  opacity: 0.45;
+}
+
+.viz table {
+  font-variant-numeric: tabular-nums;
+}
