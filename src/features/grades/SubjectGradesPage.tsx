@@ -129,7 +129,7 @@ export default function SubjectGradesPage() {
           <span className="hidden shrink-0 sm:inline-flex">
             <SubjectAvatar color={subject.color} icon={subject.icon} size={34} />
           </span>
-          <span className="truncate">{subject.name || 'Sin nombre'}</span>
+          <span className="line-clamp-2 min-w-0">{subject.name || 'Sin nombre'}</span>
         </span>
       }
       subtitle={[course.name, subject.teacher].filter(Boolean).join(' · ')}

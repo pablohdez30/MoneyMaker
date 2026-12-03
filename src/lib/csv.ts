@@ -5,7 +5,7 @@
 import { fmtNumeric } from './dates';
 import { fmtNum } from './format';
 import { gradeContext, roundGrade, summarizeCourse } from './grades';
-import type { AppData, ID } from '@/types';
+import type { AppData, Course, ID } from '@/types';
 
 function cell(value: string | number | null | undefined): string {
   if (value === null || value === undefined) return '';
@@ -15,6 +15,18 @@ function cell(value: string | number | null | undefined): string {
 
 const num = (n: number | null | undefined, decimals = 2) =>
   n === null || n === undefined ? '' : fmtNum(n, decimals, true);
+
+/**
+ * Media con el redondeo del curso. Al recortar a dos decimales nunca se
+ * escribe un aprobado que no se tiene (4,996 → 4,99 y no 5).
+ */
+function average(n: number | null, course: Course): string {
+  const rounded = roundGrade(n, course);
+  if (rounded === null) return '';
+  let shown = Math.round(rounded * 100 + 1e-9) / 100;
+  if (rounded < course.passMark - 1e-9 && shown >= course.passMark - 1e-9) shown = Math.floor(rounded * 100 + 1e-9) / 100;
+  return num(shown, 2);
+}
 
 /** Notas de un curso (o de todos): una fila por nota y un resumen por asignatura. */
 export function buildGradesCSV(data: AppData, courseId?: ID | null): string {
@@ -89,7 +101,7 @@ export function buildGradesCSV(data: AppData, courseId?: ID | null): string {
           course.name,
           subject.name,
           periodName,
-          num(roundGrade(period.provisional, course), 2),
+          average(period.provisional, course),
           period.complete ? 'Definitiva' : 'Provisional',
           num(period.config.weight),
         ]);
@@ -98,7 +110,7 @@ export function buildGradesCSV(data: AppData, courseId?: ID | null): string {
         course.name,
         subject.name,
         'NOTA FINAL DEL CURSO',
-        num(roundGrade(result.provisional, course), 2),
+        average(result.provisional, course),
         result.complete ? 'Definitiva' : 'Provisional',
         '',
       ]);
