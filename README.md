@@ -70,7 +70,7 @@ La app son archivos estáticos: sirve cualquier alojamiento gratuito con HTTPS (
 El repositorio incluye el flujo `.github/workflows/deploy.yml`.
 
 1. En GitHub, entra en el repositorio → **Settings → Pages** → en **Source** elige **GitHub Actions**.
-2. Ve a **Actions → Publicar en GitHub Pages → Run workflow** para publicar por primera vez.
+2. Ve a **Actions → Publicar en GitHub Pages → Run workflow** para publicar por primera vez. En el móvil, la lista de flujos está escondida: pulsa el icono que hay a la izquierda de «All workflows» para verla.
 3. A partir de ahí, cada vez que se suba algo a la rama principal del repositorio, GitHub ejecuta las pruebas, compila y publica solo.
 4. La dirección será `https://TU-USUARIO.github.io/NOMBRE-DEL-REPOSITORIO/`.
 
