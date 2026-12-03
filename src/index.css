@@ -173,20 +173,25 @@ h4 {
   letter-spacing: -0.012em;
 }
 
-button,
-[role='button'],
-a,
-label,
-summary {
-  touch-action: manipulation;
-}
+/* En la capa base para que las utilidades (touch-none, cursor-grab…) puedan
+   imponerse: fuera de capa, estas reglas las anulaban y los tiradores de
+   arrastre no funcionaban con el dedo. */
+@layer base {
+  button,
+  [role='button'],
+  a,
+  label,
+  summary {
+    touch-action: manipulation;
+  }
 
-button {
-  cursor: pointer;
-}
+  button {
+    cursor: pointer;
+  }
 
-button:disabled {
-  cursor: not-allowed;
+  button:disabled {
+    cursor: not-allowed;
+  }
 }
 
 /* iOS amplía la página al enfocar campos con letra menor de 16px. */

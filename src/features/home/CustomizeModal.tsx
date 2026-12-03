@@ -5,7 +5,8 @@
 import {
   DndContext,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   closestCenter,
   useSensor,
   useSensors,
@@ -99,7 +100,9 @@ function SwitchLabelled({ checked, onChange, name }: { checked: boolean; onChang
 export function CustomizeModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const widgets = useData((s) => s.settings.dashboard.widgets);
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    // Ratón y dedo por separado: el tirador tiene `touch-none`, así que basta con mover unos píxeles.
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   closestCenter,
   useSensor,
   useSensors,
@@ -71,7 +72,9 @@ export function TopicsTab({ subject }: { subject: Subject }) {
     .reduce((t, x) => t + (x.estMin ?? subject.defaultTopicMin) * (x.status === 'in_progress' ? 0.5 : 1), 0);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    // Ratón y dedo por separado: el tirador tiene `touch-none`, así que basta con mover unos píxeles.
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LayoutDashboard, SlidersHorizontal } from 'lucide-react';
-import { Button, EmptyState, IconButton, Page, cx } from '@/components/ui';
+import { Button, EmptyState, Page, cx } from '@/components/ui';
 import { capitalize, fmtLong } from '@/lib/dates';
 import { useData } from '@/state/store';
 import { CustomizeModal } from './CustomizeModal';
@@ -36,18 +36,9 @@ export default function HomePage() {
       subtitle={capitalize(fmtLong(today))}
       actions={
         showDashboard ? (
-          <>
-            <Button
-              className="hidden sm:inline-flex"
-              icon={<SlidersHorizontal className="size-4" />}
-              onClick={() => setCustomizing(true)}
-            >
-              Personalizar
-            </Button>
-            <IconButton className="sm:hidden" label="Personalizar el inicio" onClick={() => setCustomizing(true)}>
-              <SlidersHorizontal className="size-5" />
-            </IconButton>
-          </>
+          <Button icon={<SlidersHorizontal className="size-4" />} aria-label="Personalizar el inicio" onClick={() => setCustomizing(true)}>
+            <span className="hidden sm:inline">Personalizar</span>
+          </Button>
         ) : undefined
       }
     >

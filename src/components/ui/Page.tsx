@@ -31,7 +31,7 @@ export function Page({
       <header className="pb-4 pt-[calc(var(--safe-top)+1rem)] md:pt-7">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-[26px] font-bold leading-tight tracking-tight text-ink md:text-[28px]">{title}</h1>
+            <h1 className="line-clamp-2 text-[26px] font-bold leading-tight tracking-tight text-ink md:text-[28px]">{title}</h1>
             {subtitle && <p className="mt-0.5 truncate text-sm text-muted">{subtitle}</p>}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
