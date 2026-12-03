@@ -70,8 +70,8 @@ La app son archivos estáticos: sirve cualquier alojamiento gratuito con HTTPS (
 El repositorio incluye el flujo `.github/workflows/deploy.yml`.
 
 1. En GitHub, entra en el repositorio → **Settings → Pages** → en **Source** elige **GitHub Actions**.
-2. Asegúrate de que el código está en la rama `main` (si trabajas en otra rama, fusiónala en `main`).
-3. Cada vez que se suba algo a `main`, GitHub ejecuta las pruebas, compila y publica. También puedes lanzarlo a mano en **Actions → Publicar en GitHub Pages → Run workflow**.
+2. Ve a **Actions → Publicar en GitHub Pages → Run workflow** para publicar por primera vez.
+3. A partir de ahí, cada vez que se suba algo a la rama principal del repositorio, GitHub ejecuta las pruebas, compila y publica solo.
 4. La dirección será `https://TU-USUARIO.github.io/NOMBRE-DEL-REPOSITORIO/`.
 
 GitHub Pages es gratis en repositorios públicos. El código es público, pero **tus datos no están en el repositorio**: viven en tu dispositivo.
